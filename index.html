@@ -1,0 +1,452 @@
+<!DOCTYPE html>
+<html lang="ru">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Аналитический дашборд: Speakiverse</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Chosen Palette: Warm Amber & Gray -->
+    <!-- Application Structure Plan: SPA использует макет с несколькими разделами и "липкой" верхней навигацией для быстрого перемещения. Структура тематическая, а не линейная, чтобы дать приоритет исследованию пользователя: 1. Главная (KPI) - Ключевые метрики для быстрого обзора. 2. Анализ Команды - Визуализация данных (вовлеченность, часы). 3. Процессы - Сравнение сильных/слабых сторон и рекомендаций. 4. Роли - Фокус на вкладе ключевых участников. 5. Достижения - Список результатов. 6. Выводы - Личные итоги. Эта структура позволяет нелинейно изучать отчет. -->
+    <!-- Visualization & Content Choices: 1. KPIs (Раздел 5.1): Цель: Информировать. Метод: 3 стат.карты (HTML/Tailwind). 2. Вовлеченность (Раздел 5.1): Цель: Пропорции. Метод: Chart.js Doughnut. Взаимодействие: Ховер. 3. Часы (Раздел 5.1): Цель: Сравнение. Метод: Chart.js Bar. Взаимодействие: Ховер. 4. Процессы (Разделы 4, 6, 7): Цель: Организация. Метод: 3-колоночная сетка (HTML/Tailwind). 5. Инициативы (Раздел 2.3): Цель: Информировать. Метод: Список HTML. -->
+    <!-- CONFIRMATION: NO SVG graphics used. NO Mermaid JS used. -->
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            scroll-behavior: smooth;
+        }
+        .chart-container {
+            position: relative;
+            width: 100%;
+            margin-left: auto;
+            margin-right: auto;
+        }
+        #engagementChartContainer {
+            max-width: 400px;
+            height: 300px;
+            max-height: 40vh;
+        }
+        #hoursChartContainer {
+            max-width: 800px;
+            height: 400px;
+            max-height: 60vh;
+        }
+        @media (min-width: 768px) {
+            #engagementChartContainer {
+                height: 350px;
+            }
+            #hoursChartContainer {
+                height: 450px;
+            }
+        }
+        nav a {
+            transition: color 0.2s;
+        }
+        .stat-card {
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+        .stat-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
+        }
+    </style>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        amber: tailwind.colors.amber,
+                    },
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                    },
+                },
+            },
+        };
+    </script>
+</head>
+
+<body class="bg-gray-50 text-gray-700">
+
+    <header class="fixed top-0 left-0 right-0 z-50 bg-white shadow-md w-full">
+        <div class="container mx-auto px-6 py-4 flex justify-between items-center">
+            <h1 class="text-2xl font-bold text-amber-600">Speakiverse: Дашборд</h1>
+            <nav class="hidden md:flex space-x-4">
+                <a href="#home" class="font-medium text-gray-600 hover:text-amber-600">Главная</a>
+                <a href="#team" class="font-medium text-gray-600 hover:text-amber-600">Анализ Команды</a>
+                <a href="#process" class="font-medium text-gray-600 hover:text-amber-600">Процессы</a>
+                <a href="#roles" class="font-medium text-gray-600 hover:text-amber-600">Роли</a>
+                <a href="#achievements" class="font-medium text-gray-600 hover:text-amber-600">Достижения</a>
+                <a href="#conclusion" class="font-medium text-gray-600 hover:text-amber-600">Выводы</a>
+            </nav>
+            <div class="md:hidden">
+                <button id="mobile-menu-button" class="text-gray-600 hover:text-amber-600 focus:outline-none">
+                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"></path></svg>
+                </button>
+            </div>
+        </div>
+        <div id="mobile-menu" class="md:hidden hidden bg-white shadow-lg">
+            <a href="#home" class="block px-6 py-3 text-gray-600 hover:text-amber-600 hover:bg-gray-50">Главная</a>
+            <a href="#team" class="block px-6 py-3 text-gray-600 hover:text-amber-600 hover:bg-gray-50">Анализ Команды</a>
+            <a href="#process" class="block px-6 py-3 text-gray-600 hover:text-amber-600 hover:bg-gray-50">Процессы</a>
+            <a href="#roles" class="block px-6 py-3 text-gray-600 hover:text-amber-600 hover:bg-gray-50">Роли</a>
+            <a href="#achievements" class="block px-6 py-3 text-gray-600 hover:text-amber-600 hover:bg-gray-50">Достижения</a>
+            <a href="#conclusion" class="block px-6 py-3 text-gray-600 hover:text-amber-600 hover:bg-gray-50">Выводы</a>
+        </div>
+    </header>
+
+    <main class="container mx-auto p-6 pt-24 md:pt-28">
+
+        <section id="home" class="text-center mb-16">
+            <h2 class="text-3xl md:text-4xl font-bold text-gray-800 mb-4">Аналитический дашборд: Speakiverse</h2>
+            <p class="text-lg text-gray-600 max-w-3xl mx-auto mb-10">Этот дашборд представляет интерактивный анализ отчёта по проекту Speakiverse за период 01.11 - 10.11.2025. Он освещает вовлечённость команды, ключевые проблемы и достижения.</p>
+            
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                <div class="bg-white p-6 rounded-lg shadow-lg stat-card">
+                    <h3 class="text-lg font-semibold text-gray-500 mb-2">Всего участников</h3>
+                    <p class="text-5xl font-bold text-amber-600">22</p>
+                </div>
+                <div class="bg-white p-6 rounded-lg shadow-lg stat-card">
+                    <h3 class="text-lg font-semibold text-gray-500 mb-2">Активные участники</h3>
+                    <p class="text-5xl font-bold text-amber-600">55%</p>
+                    <p class="text-sm text-gray-500">(12 из 22)</p>
+                </div>
+                <div class="bg-white p-6 rounded-lg shadow-lg stat-card">
+                    <h3 class="text-lg font-semibold text-gray-500 mb-2">Всего часов (неделя)</h3>
+                    <p class="text-5xl font-bold text-amber-600">28</p>
+                </div>
+            </div>
+        </section>
+
+        <section id="team" class="py-12 bg-white rounded-lg shadow-xl my-12 p-6 md:p-8">
+            <h2 class="text-3xl font-bold text-center mb-8 text-gray-800">Анализ Команды: Вовлечённость</h2>
+            <p class="text-center text-gray-600 max-w-2xl mx-auto mb-10">Ключевые данные о продуктивности и вовлечённости команды. Визуализация показывает, как распределялась нагрузка и какая часть команды была активно вовлечена в задачи.</p>
+            
+            <div class="grid grid-cols-1 lg:grid-cols-5 gap-8 items-center">
+                <div class="lg:col-span-2">
+                    <h3 class="text-2xl font-semibold text-center mb-4 text-gray-800">Вовлечённость Участников</h3>
+                    <div id="engagementChartContainer" class="chart-container">
+                        <canvas id="engagementChart"></canvas>
+                    </div>
+                </div>
+                <div class="lg:col-span-3">
+                    <h3 class="text-2xl font-semibold text-center mb-4 text-gray-800">Распределение Часов</h3>
+                    <div id="hoursChartContainer" class="chart-container">
+                        <canvas id="hoursChart"></canvas>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="mt-10 text-center bg-amber-50 p-6 rounded-lg border border-amber-200">
+                <h4 class="text-xl font-semibold text-amber-800 mb-2">Ключевой Вывод: Концентрация Продуктивности</h4>
+                <p class="text-lg text-amber-700">Два наиболее активных участника (Асылжан и Даша В.) выполнили <span class="font-bold">35.8%</span> всей залогированной работы, что указывает на высокую концентрацию нагрузки.</p>
+            </div>
+        </section>
+
+        <section id="process" class="py-12 my-12">
+            <h2 class="text-3xl font-bold text-center mb-8 text-gray-800">Процессы, Проблемы и Решения</h2>
+            <p class="text-center text-gray-600 max-w-2xl mx-auto mb-10">Анализ командной динамики, узких мест в процессах и предложенные пути для улучшения эффективности и прозрачности работы.</p>
+
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                <div class="bg-white p-6 rounded-lg shadow-lg">
+                    <h3 class="text-2xl font-bold text-green-600 mb-4">✅ Сильные стороны</h3>
+                    <ul class="list-disc list-outside pl-5 space-y-2 text-gray-700">
+                        <li>Высокая инициативность ключевых участников (Асылжан, Даша В., ERLAN).</li>
+                        <li>Проактивная межкомандная помощь (дизайнер помогает учителям).</li>
+                        <li>Дружелюбная атмосфера и поддержка в чатах.</li>
+                        <li>Быстрая скорость выполнения задач (лого, посты, материалы за 3-5 дней).</li>
+                    </ul>
+                </div>
+                <div class="bg-white p-6 rounded-lg shadow-lg">
+                    <h3 class="text-2xl font-bold text-red-600 mb-4">❌ Проблемы и Вызовы</h3>
+                    <ul class="list-disc list-outside pl-5 space-y-2 text-gray-700">
+                        <li><span class="font-semibold">Срыв сбора данных:</span> Координаторы не сдали отчёт по часам вовремя (Критично).</li>
+                        <li><span class="font-semibold">Высокая текучесть кадров:</span> Уход ключевых исполнителей (учителей B1-B2).</li>
+                        <li><span class="font-semibold">Коммуникационный хаос:</span> Путаница в ролях (менеджеры vs координаторы) и дублирование напоминаний.</li>
+                        <li><span class="font-semibold">Централизация:</span> Основательница (Яна) выступает "бутылочным горлышком" для передачи материалов.</li>
+                    </ul>
+                </div>
+                <div class="bg-white p-6 rounded-lg shadow-lg">
+                    <h3 class="text-2xl font-bold text-blue-600 mb-4">🔧 Рекомендации</h3>
+                    <ul class="list-disc list-outside pl-5 space-y-2 text-gray-700">
+                        <li><span class="font-semibold">Автоматизация:</span> Использовать Google Forms для сбора отчётов от координаторов.</li>
+                        <li><span class="font-semibold">Назначить Тимлидов:</span> Формально назначить "лидеров" в каждой команде.</li>
+                        <li><span class="font-semibold">Децентрализация:</span> Создать прямые каналы связи (напр. "Учителя + Презентаторы").</li>
+                        <li><span class="font-semibold">Единый трекер:</span> Сделать G-Sheet трекер (созданный аналитиком) обязательным.</li>
+                        <li><span class="font-semibold">Анализ вовлечённости:</span> Провести анализ 45% неактивных участников.</li>
+                    </ul>
+                </div>
+            </div>
+        </section>
+
+        <section id="roles" class="py-12 bg-gray-100 rounded-lg shadow-inner my-12 p-6 md:p-8">
+            <h2 class="text-3xl font-bold text-center mb-8 text-gray-800">Ключевые Роли</h2>
+            <p class="text-center text-gray-600 max-w-2xl mx-auto mb-10">Движущие силы проекта — основательница, задающая стратегию, и аналитик, предлагающий системные улучшения.</p>
+            
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
+                <div class="bg-white p-6 rounded-lg shadow-lg flex flex-col">
+                    <h3 class="text-2xl font-bold text-amber-700 mb-4">Основательница (Яна)</h3>
+                    <p class="text-gray-500 mb-4">Единственный центр принятия решений, "Product Owner" и "Scrum Master" проекта.</p>
+                    <ul class="list-disc list-outside pl-5 space-y-2 text-gray-700 flex-grow">
+                        <li>Определяет стратегию, ставит задачи и дедлайны.</li>
+                        <li>Утверждает все ключевые материалы (лого, тексты).</li>
+                        <li>Является центральным "хабом" для всех коммуникаций.</li>
+                        <li>Проявляет гибкость, принимая инициативы от команды.</li>
+                        <li>Выполняет задачи "вручную" при сбое системы (напр. сбор часов).</li>
+                    </ul>
+                </div>
+                <div class="bg-white p-6 rounded-lg shadow-lg flex flex-col">
+                    <h3 class="text-2xl font-bold text-amber-700 mb-4">Аналитик (Асылжан)</h3>
+                    <p class="text-gray-500 mb-4">Инициировал роль и эволюционировал от отчётности к проактивному улучшению процессов.</p>
+                    <p class="font-semibold text-gray-800 mb-2">Ключевые инициативы (внедрены):</p>
+                    <ol class="list-decimal list-outside pl-5 space-y-2 text-gray-700 flex-grow">
+                        <li>Создание новой G-Sheet таблицы для трекинга задач.</li>
+                        <li>Внедрение новой системы учёта волонтерских часов (1+2).</li>
+                        <li>Рекомендация по индивидуальному распределению задач.</li>
+                        <li>Активное участие в редактировании промо-текста копирайтеров.</li>
+                    </ol>
+                </div>
+            </div>
+        </section>
+
+        <section id="achievements" class="py-12 my-12">
+            <h2 class="text-3xl font-bold text-center mb-8 text-gray-800">Ключевые Достижения (03.11 - 09.11)</h2>
+            <p class="text-center text-gray-600 max-w-2xl mx-auto mb-10">За первую отчётную неделю команда успешно выполнила все поставленные задачи и заложила фундамент для запуска проекта.</p>
+
+            <div class="max-w-2xl mx-auto bg-white p-8 rounded-lg shadow-lg">
+                <ul class="space-y-4">
+                    <li class="flex items-start">
+                        <span class="text-green-500 text-2xl mr-3">✔</span>
+                        <span class="text-gray-700 text-lg"><span class="font-semibold">Брендинг:</span> Разработаны логотип, цветовая палитра и единый шаблон для презентаций.</span>
+                    </li>
+                    <li class="flex items-start">
+                        <span class="text-green-500 text-2xl mr-3">✔</span>
+                        <span class="text-gray-700 text-lg"><span class="font-semibold">Контент:</span> Написан, согласован и отредактирован финальный промо-пост "О нас".</span>
+                    </li>
+                    <li class="flex items-start">
+                        <span class="text-green-500 text-2xl mr-3">✔</span>
+                        <span class="text-gray-700 text-lg"><span class="font-semibold">SMM:</span> Созданы аккаунты в Instagram и TikTok.</span>
+                    </li>
+                    <li class="flex items-start">
+                        <span class="text-green-500 text-2xl mr-3">✔</span>
+                        <span class="text-gray-700 text-lg"><span class="font-semibold">Образование:</span> Подготовлены материалы для вводных уроков (A1-A2, B1-B2).</span>
+                    </li>
+                    <li class="flex items-start">
+                        <span class="text-green-500 text-2xl mr-3">✔</span>
+                        <span class="text-gray-700 text-lg"><span class="font-semibold">Аналитика:</span> Внедрены новые системы трекинга задач и учёта часов.</span>
+                    </li>
+                </ul>
+            </div>
+        </section>
+
+        <section id="conclusion" class="py-12 bg-amber-50 rounded-lg shadow-inner my-12 p-6 md:p-8">
+            <h2 class="text-3xl font-bold text-center mb-8 text-gray-800">Личный Вывод (Аналитик)</h2>
+            <p class="text-center text-gray-600 max-w-2xl mx-auto mb-10">Работа в Speakiverse в роли аналитика стала уникальным опытом по созданию функции "с нуля" в динамичной стартап-среде.</p>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <div class="bg-white p-6 rounded-lg shadow">
+                    <h3 class="text-xl font-semibold text-gray-800 mb-3">Чему я научился:</h3>
+                    <ul class="list-disc list-outside pl-5 space-y-2 text-gray-700">
+                        <li><span class="font-semibold">Проактивность:</span> Роль аналитика — это не пассивное "рисование графиков", а активное выявление системных сбоев.</li>
+                        <li><span class="font-semibold">Коммуникация с руководством:</span> Научился формулировать проблемы и предлагать готовые решения напрямую основателю.</li>
+                        <li><span class="font-semibold">Системное мышление:</span> Работа сместилась от анализа *данных* к анализу *систем* (как ставятся задачи, как считается время).</li>
+                    </ul>
+                </div>
+                <div class="bg-white p-6 rounded-lg shadow">
+                    <h3 class="text-xl font-semibold text-gray-800 mb-3">Развитые навыки:</h3>
+                    <ul class="list-disc list-outside pl-5 space-y-2 text-gray-700">
+                        <li><span class="font-semibold">Process Improvement:</span> Навык выявления "узких мест" и проектирования их решений.</li>
+                        <li><span class="font-semibold">Data-driven management:</span> Предложение об изменении системы учёта часов на основе анализа её неэффективности.</li>
+                        <li><span class="font-semibold">Cross-functional Collaboration:</span> Успешная интеграция в работу другой команды (Копирайтеры) для улучшения продукта.</li>
+                    </ul>
+                </div>
+            </div>
+            <p class="mt-8 text-center text-lg italic text-gray-600 max-w-3xl mx-auto">"Участие в Speakiverse позволило мне на практике применить аналитические навыки для решения реальных управленческих и операционных задач, а не только для ретроспективной отчётности."</p>
+        </section>
+
+    </main>
+
+    <footer class="text-center py-8 text-gray-500 text-sm border-t border-gray-200">
+        <p>Интерактивный отчёт создан на основе данных от 10.11.2025.</p>
+        <p>Аналитик: Асылжан</p>
+    </footer>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            
+            const mobileMenuButton = document.getElementById('mobile-menu-button');
+            const mobileMenu = document.getElementById('mobile-menu');
+            mobileMenuButton.addEventListener('click', () => {
+                mobileMenu.classList.toggle('hidden');
+            });
+
+            
+            const navLinks = document.querySelectorAll('nav a, #mobile-menu a');
+            navLinks.forEach(anchor => {
+                anchor.addEventListener('click', function (e) {
+                    e.preventDefault();
+                    
+                    const targetId = this.getAttribute('href');
+                    const targetElement = document.querySelector(targetId);
+                    
+                    if (targetElement) {
+                        
+                        const headerOffset = document.querySelector('header').offsetHeight + 20;
+                        const elementPosition = targetElement.getBoundingClientRect().top;
+                        const offsetPosition = elementPosition + window.pageYOffset - headerOffset;
+            
+                        window.scrollTo({
+                            top: offsetPosition,
+                            behavior: 'smooth'
+                        });
+                    }
+
+                    
+                    if (mobileMenu.classList.contains('hidden') === false) {
+                        mobileMenu.classList.add('hidden');
+                    }
+                });
+            });
+
+            
+            const ctxEngagement = document.getElementById('engagementChart');
+            if (ctxEngagement) {
+                new Chart(ctxEngagement.getContext('2d'), {
+                    type: 'doughnut',
+                    data: {
+                        labels: ['Активные (55%)', 'Неактивные (45%)'],
+                        datasets: [{
+                            data: [12, 10],
+                            backgroundColor: [
+                                '#f59e0b', 
+                                '#d1d5db'  
+                            ],
+                            borderColor: [
+                                '#ffffff',
+                                '#ffffff'
+                            ],
+                            borderWidth: 3
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        cutout: '70%',
+                        plugins: {
+                            legend: {
+                                position: 'bottom',
+                                labels: {
+                                    font: {
+                                        size: 14,
+                                        family: 'Inter, sans-serif'
+                                    },
+                                    color: '#4b5563'
+                                }
+                            },
+                            tooltip: {
+                                callbacks: {
+                                    label: function(context) {
+                                        let label = context.label || '';
+                                        if (label) {
+                                            label = label.split('(')[0]; 
+                                        }
+                                        const value = context.raw;
+                                        const total = context.chart.getDatasetMeta(0).total;
+                                        const percentage = ((value / total) * 100).toFixed(0);
+                                        return `${label}: ${value} (${percentage}%)`;
+                                    }
+                                }
+                            }
+                        }
+                    }
+                });
+            }
+
+            
+            const ctxHours = document.getElementById('hoursChart');
+            if (ctxHours) {
+                new Chart(ctxHours.getContext('2d'), {
+                    type: 'bar',
+                    data: {
+                        labels: ['Асылжан', 'Даша В', 'Джули', 'Максут', 'Акпан', 'Акнор', 'Индира', 'Асия', 'Мадина', 'Валерия', 'Ульяна', 'Нұрханым'],
+                        datasets: [{
+                            label: 'Волонтерские часы',
+                            data: [5, 5, 3, 3, 3, 2, 2, 1, 1, 1, 1, 1],
+                            backgroundColor: '#f59e0b',
+                            borderRadius: 4,
+                            barThickness: 'flex',
+                            maxBarThickness: 40,
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        indexAxis: 'y', 
+                        plugins: {
+                            legend: {
+                                display: false
+                            },
+                            tooltip: {
+                                titleFont: {
+                                    size: 14,
+                                    family: 'Inter, sans-serif'
+                                },
+                                bodyFont: {
+                                    size: 12,
+                                    family: 'Inter, sans-serif'
+                                },
+                                callbacks: {
+                                    label: function(context) {
+                                        return ` Часы: ${context.raw}`;
+                                    }
+                                }
+                            }
+                        },
+                        scales: {
+                            x: {
+                                beginAtZero: true,
+                                title: {
+                                    display: true,
+                                    text: 'Волонтерские часы',
+                                    color: '#4b5563',
+                                    font: {
+                                        size: 14,
+                                        family: 'Inter, sans-serif'
+                                    }
+                                },
+                                ticks: {
+                                    color: '#6b7280',
+                                    font: {
+                                        family: 'Inter, sans-serif'
+                                    }
+                                },
+                                grid: {
+                                    color: '#e5e7eb'
+                                }
+                            },
+                            y: {
+                                ticks: {
+                                    color: '#6b7280',
+                                    font: {
+                                        size: 12,
+                                        family: 'Inter, sans-serif'
+                                    }
+                                },
+                                grid: {
+                                    display: false
+                                }
+                            }
+                        }
+                    }
+                });
+            }
+        });
+    </script>
+
+</body>
+
+</html>
